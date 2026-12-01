@@ -14,21 +14,40 @@ if (-not (Online)) { Stop-Here 'github.com cannot be reached from this PC.' 'Loo
 
 # 1. Git and the GitHub CLI: one that is there is used as it is; a missing one is installed only after the person's yes (-Go).
 FindNew
-$missing = @(@('git', 'Git.Git', 'Git (about 350 MB)'), @('gh', 'GitHub.cli', 'the GitHub CLI (about 50 MB)')) | Where-Object { -not (Has $_[0]) }
+$makers = @(
+    @{ name = 'git'; label = 'Git (about 350 MB)'; by = 'Johannes Schindelin'; url = 'https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/Git-2.56.1-64-bit.exe'; all = '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /ALLUSERS'; one = '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /CURRENTUSER' },
+    @{ name = 'gh'; label = 'the GitHub CLI (about 50 MB)'; by = 'GitHub, Inc.'; url = 'https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.msi'; all = '/qn /norestart' })
+# Straight from its maker, and started only when Windows says the signature on it is valid and that maker's.
+function Get-Maker($p, $dir) {
+    $file = Join-Path $dir ([IO.Path]::GetFileName($p.url))
+    $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+    try { Invoke-WebRequest -UseBasicParsing -Uri $p.url -OutFile $file } catch { Stop-Here "$($p.label) could not be fetched." 'Look at the internet (a VPN or proxy goes off), and run this again.' }
+    $s = Get-AuthenticodeSignature -LiteralPath $file
+    if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch ('(^|, )O="?' + [regex]::Escape($p.by) + '"?(, |$)')) { Stop-Here "$($p.label) is not signed by $($p.by). It was not started." 'Run this again once; the same again: tell whoever invited them.' }
+    $file
+}
+$missing = @($makers | Where-Object { -not (Has $_.name) })
 if ($missing) {
-    $names = ($missing | ForEach-Object { $_[2] }) -join ' and '
-    if (-not (Has 'winget')) { Stop-Here "$names is missing, and Windows has no winget to install it with." 'The person installs "App Installer" from the Microsoft Store; then run this again.' }
+    $names = ($missing | ForEach-Object { $_.label }) -join ' and '
     if (-not $Go) { Stop-Here "this needs $names, which is not on this PC. Nothing was installed yet." ('Tell the person: it would be installed beside their programs, nothing they have is changed, and Windows may ask them to click Yes. Only when they say yes, run: ' + (Again $At ' -Go')) }
     $admin = ([Security.Principal.WindowsIdentity]::GetCurrent().Groups.Value -contains 'S-1-5-32-544')
     foreach ($p in $missing) {
-        Write-Output "Installing $($p[2]). The person may see a Windows question (it may be behind another window): Yes."
-        $scope = if ($admin) { @() } else { @('--scope', 'user') }
-        & winget install --id $p[1] --exact --source winget --no-upgrade --accept-package-agreements --accept-source-agreements @scope
-        $code = $LASTEXITCODE
+        $how = if ($admin) { $p.all } else { $p.one }
+        if (-not $how) { Stop-Here "$($p.label) can only be installed with admin rights." 'Somebody with admin rights on this PC installs it (https://cli.github.com); then run this again.' }
+        $dir = Join-Path $env:TEMP "playing-human-$([guid]::NewGuid().ToString('N'))"; [void](New-Item -ItemType Directory -Path $dir)
+        $code = -1
+        try {
+            Write-Output "Fetching $($p.label) from its maker."
+            $file = Get-Maker $p $dir
+            Write-Output "Installing $($p.label). The person may see a Windows question (it may be behind another window): Yes."
+            $run = if ($file -like '*.msi') { @{ FilePath = 'msiexec.exe'; ArgumentList = "/i `"$file`" $how" } } else { @{ FilePath = $file; ArgumentList = $how } }
+            if ($admin) { $run.Verb = 'RunAs' }
+            try { $code = (Start-Process @run -Wait -PassThru).ExitCode } catch { }
+        } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
         FindNew
-        if (Has $p[0]) { continue }
-        if ($code -eq 0) { Stop-Here "$($p[2]) is installed but this terminal does not find it yet." 'Open a new terminal (restart the agent if it keeps the old one) and run this again.' }
-        Stop-Here "$($p[2]) was not installed." 'The person runs this again and clicks Yes; without the right to install, somebody with admin rights on this PC installs it.'
+        if (Has $p.name) { continue }
+        if ($code -in 0, 3010) { Stop-Here "$($p.label) is installed but this terminal does not find it yet." 'Open a new terminal (restart the agent if it keeps the old one) and run this again.' }
+        Stop-Here "$($p.label) was not installed." 'The person runs this again and clicks Yes; without the right to install, somebody with admin rights on this PC installs it.'
     }
 }
 $ErrorActionPreference = 'Continue'
