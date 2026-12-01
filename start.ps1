@@ -10,7 +10,7 @@ function Stop-Here($text, $next) { Write-Output ''; Write-Output "STOPPED: $text
 function Again($place, $with = '') { "powershell -NoProfile -ExecutionPolicy Bypass -File `"$self`"" + $(if ($place) { " -At `"$($place.TrimEnd('\'))`"" }) + $with }
 function Online { try { [void](Invoke-WebRequest -UseBasicParsing -Method Head -TimeoutSec 15 https://github.com); $true } catch { $false } }
 
-if (-not (Online)) { Stop-Here 'github.com cannot be reached from this PC.' 'Look at the internet; a VPN or proxy that is on goes off; then run this again.' }
+if (-not (Online)) { Stop-Here 'github.com cannot be reached from this PC.' 'Look at the internet, then run this again.' }
 
 # 1. Git and the GitHub CLI: one that is there is used as it is; a missing one is installed only after the person's yes (-Go).
 FindNew
@@ -21,7 +21,7 @@ $makers = @(
 function Get-Maker($p, $dir) {
     $file = Join-Path $dir ([IO.Path]::GetFileName($p.url))
     $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
-    try { Invoke-WebRequest -UseBasicParsing -Uri $p.url -OutFile $file } catch { Stop-Here "$($p.label) could not be fetched." 'Look at the internet (a VPN or proxy goes off), and run this again.' }
+    try { Invoke-WebRequest -UseBasicParsing -Uri $p.url -OutFile $file } catch { Stop-Here "$($p.label) could not be fetched." 'Look at the internet, and run this again.' }
     $s = Get-AuthenticodeSignature -LiteralPath $file
     if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch ('(^|, )O="?' + [regex]::Escape($p.by) + '"?(, |$)')) { Stop-Here "$($p.label) is not signed by $($p.by). It was not started." 'Run this again once; the same again: tell whoever invited them.' }
     $file
@@ -149,7 +149,7 @@ if (-not $there) {
     $part = "$At.part"
     if (Test-Path -LiteralPath $part) { if ((& git -C $part remote get-url origin 2>$null) -match $remote) { Remove-Item -LiteralPath $part -Recurse -Force } else { Stop-Here "$part is in the way. Nothing was touched." 'The person moves it away, or names another place.' } }
     & git clone -c core.longpaths=true -c "$cred=" -c "$cred=!${own}gh auth git-credential" https://github.com/playinghuman/luden.git $part
-    if ($LASTEXITCODE -ne 0) { Stop-Here 'the download did not finish.' ('Look at the internet (a VPN goes off) and the free space, and run: ' + (Again $At)) }
+    if ($LASTEXITCODE -ne 0) { Stop-Here 'the download did not finish.' ('Look at the internet and the free space, and run: ' + (Again $At)) }
     if ($own) {
         $to = "$part\harness\local"; [void](New-Item -ItemType Directory -Force -Path $to)
         Move-Item -LiteralPath $gh -Destination "$to\gh"

@@ -29,7 +29,6 @@ run the command
 - Before the first step, tell the person in plain words what comes and what they will do themselves: sign in (GitHub, Google and Tailscale, the last two with the company account), click Yes when Windows asks, tap Allow on the test phones.
 - The Google and Tailscale sign-ins open in their browser, both at once, while the tools install: they only sign in. GitHub's sign-in and Windows' own question have a small window that says what to do (it may be behind another one). Tell them and wait.
 - A stop that needs the person ends with exit code 3: that is the expected end of a look, not a failure.
-- A VPN that is on can make the downloads much slower and may disturb Tailscale. Ask the person whether it may go off; it is theirs.
 - It can take an hour or two, most of it downloads. Run long commands in the background if your shell ends them after some minutes.
 - "No access" is an answer: tell the person to ask who invited them.
 - Never ask for a password or a code in the chat. Never change these scripts, never work around a stop.
