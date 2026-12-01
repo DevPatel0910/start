@@ -67,10 +67,16 @@ function BadPlace($dir) {
     if (-not $drive.IsReady) { return "is on $($drive.Name), and there is no such drive" }
     if ($drive.DriveFormat -ne 'NTFS' -and $drive.DriveFormat -ne 'ReFS') { return "is on $($drive.Name), which is formatted as $($drive.DriveFormat) and cannot hold it" }
 }
+# The place with the room setup asks for (35 GB): C: when it has it, else the fixed drive with the most.
+function Best {
+    $d = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady -and $_.DriveFormat -in 'NTFS', 'ReFS' } | Sort-Object AvailableFreeSpace -Descending)
+    $c = $d | Where-Object { $_.Name -eq 'C:\' -and $_.AvailableFreeSpace -ge 35GB }
+    if ($c -or -not $d) { 'C:\luden' } else { "$($d[0].Name)luden" }
+}
 if (-not $At) {
     $found = @('C:\luden', 'D:\luden', "$env:USERPROFILE\luden", "$env:USERPROFILE\Documents\luden", "$env:USERPROFILE\Desktop\luden", "$env:USERPROFILE\source\repos\luden") | Where-Object { IsIt $_ }
     if ($found) { Write-Output "Found here: $($found -join ', ')" }
-    Stop-Here 'the person says where.' ('Ask them: ' + $(if ($found) { 'use the one found, or another place?' } else { 'is the team''s repository on this PC already (where), or where should it go? C:\luden is best.' }) + ' Then run: ' + (Again $(if ($found) { @($found)[0] } else { 'C:\luden' })))
+    Stop-Here 'the person says where.' ('Ask them: ' + $(if ($found) { 'use the one found, or another place?' } else { 'is the team''s repository on this PC already (where), or where should it go? ' + (Best) + ' is best.' }) + ' Then run: ' + (Again $(if ($found) { @($found)[0] } else { Best })))
 }
 if ($At -notmatch '^[A-Za-z]:[\\/]') { Stop-Here "$At is not a folder on a drive of this PC." 'Ask the person for a place that begins with a drive letter; C:\luden is best.' }
 $At = [IO.Path]::GetFullPath($At).TrimEnd('\')

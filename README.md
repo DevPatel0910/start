@@ -27,7 +27,9 @@ run the command
 - This is somebody's PC, with work of theirs on it. What is theirs stays as it is: nothing is updated, switched or set for the whole PC.
 - Nothing is done before the person says go. Something that would touch what is theirs is done only on their yes to exactly that one thing. Silence is a no. You never answer for them, also when you may run everything without asking.
 - Before the first step, tell the person in plain words what comes and what they will do themselves: sign in (GitHub, Google and Tailscale, the last two with the company account), click Yes when Windows asks, tap Allow on the test phones.
-- A sign-in opens a window on their screen that says itself what to do. Tell them it is there (it may be behind another window) and wait.
+- The Google and Tailscale sign-ins open in their browser, both at once, while the tools install: they only sign in. GitHub's sign-in and Windows' own question have a small window that says what to do (it may be behind another one). Tell them and wait.
+- A stop that needs the person ends with exit code 3: that is the expected end of a look, not a failure.
+- A VPN that is on makes the downloads much slower and can keep Tailscale from starting. Ask the person whether it may go off; it is theirs.
 - It can take an hour or two, most of it downloads. Run long commands in the background if your shell ends them after some minutes.
 - "No access" is an answer: tell the person to ask who invited them.
 - Never ask for a password or a code in the chat. Never change these scripts, never work around a stop.
