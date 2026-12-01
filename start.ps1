@@ -46,7 +46,7 @@ if ($LASTEXITCODE -ne 0) {
 # 3. Where it is, or where it should go. Asked of the person, never guessed.
 $remote = 'github\.com[:/]playinghuman/luden(\.git)?$'
 function IsIt($dir) {
-    (Test-Path -LiteralPath (Join-Path $dir '.git')) -and (Test-Path -LiteralPath (Join-Path $dir 'harness\tools\setup.ps1')) -and
+    [IO.File]::Exists("$dir\harness\tools\setup.ps1") -and [IO.Directory]::Exists("$dir\.git") -and
     ((& git -C $dir remote get-url origin 2>$null) -match $remote) -and [bool](& git -C $dir rev-parse --verify -q HEAD 2>$null)
 }
 function BadPlace($dir) {
