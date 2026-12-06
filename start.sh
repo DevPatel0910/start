@@ -249,12 +249,17 @@ fi
 
 if ! gh repo view "$ASKED" --json name >/dev/null 2>&1; then
   mkdir -p "$GH_OWN"
+  chmod 700 "$GH_OWN" 2>/dev/null || true
   export GH_CONFIG_DIR="$GH_OWN"
   echo ""
   echo "STEP 1 of 1: sign in to GitHub (kept for Luden alone; your personal GitHub sign-in stays untouched)."
   echo "Copy the 8-character code shown below, open the GitHub device URL in your browser, sign in with your invited Playing Human GitHub account, and click Authorize."
   echo ""
-  GH_PROMPT_DISABLED=1 gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key || true
+  GH_EXTRA=""
+  if [ "$OS_KEY" = "linux" ] && [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    GH_EXTRA="--insecure-storage"
+  fi
+  GH_PROMPT_DISABLED=1 gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key $GH_EXTRA || true
   if ! gh repo view "$ASKED" --json name >/dev/null 2>&1; then
     stop_here "not signed in to a GitHub account that can read $ASKED (either cancelled, or invitation not accepted yet)." \
       "Accept the invitation at https://github.com/playinghuman (or email), or delete $GH_OWN to try another account, then run: $(again "$AT")"
