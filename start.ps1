@@ -4,7 +4,8 @@
 param([string]$At, [switch]$Go)
 $ErrorActionPreference = 'Stop'
 $self = $MyInvocation.MyCommand.Path
-$isArm64 = ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') -or ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64')
+$hostArch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+$isArm64 = ($hostArch -eq 'ARM64') -or ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64')
 function Has($name) { [bool](Get-Command $name -CommandType Application -ErrorAction SilentlyContinue) }
 function FindNew { $env:Path = ($env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User')) -join ';' }
 function Stop-Here($text, $next) { Write-Output ''; Write-Output "STOPPED: $text"; if ($next) { Write-Output "NEXT: $next" }; exit 3 }
