@@ -88,7 +88,17 @@ if ! curl -fsSLI --connect-timeout 15 https://github.com >/dev/null 2>&1; then
   stop_here "github.com cannot be reached from this machine." "Look at the internet, then run $(again "$AT") again."
 fi
 
-# 1. Git and the GitHub CLI: whatever is already installed stays as it is; missing ones are installed only with --go.
+# 1. macOS Command Line Tools (gives real git + python3 for gcloud on a fresh Mac) and Git / GitHub CLI.
+if [ "$OS_KEY" = "macos" ] && ! xcode-select -p >/dev/null 2>&1; then
+  if [ "$GO" -ne 1 ]; then
+    stop_here "macOS Command Line Tools (needed for Git and Python) are not installed yet." \
+      "Ask the person for go, then run: $(again "$AT" "--go")"
+  fi
+  xcode-select --install >/dev/null 2>&1 || true
+  stop_here "macOS Command Line Tools installer opened." \
+    "Ask the person to click Install on the Apple Developer Tools popup, wait for it to finish, then run: $(again "$AT" "--go")"
+fi
+
 MISSING=""
 command -v git >/dev/null 2>&1 || MISSING="Git"
 command -v gh  >/dev/null 2>&1 || MISSING="${MISSING:+$MISSING and }the GitHub CLI (gh)"

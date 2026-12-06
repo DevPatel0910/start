@@ -10,7 +10,7 @@ This is a teammate's first interaction with our system. Do **not** overwhelm the
 - **ZERO commentary.** Never narrate what you are running, downloading, installing, retrying, or debugging. Never paste terminal output, file paths, or the raw setup report.
 - **Only message the user when they can do something about it:**
   - **One-time go / approval:** Summarize only what needs their yes (folder + okay to proceed, and any item that would touch something already on their PC, plus why) in 1–2 plain lines.
-  - **User actions:** Tell them simply what to do right now (e.g. `"Sign in to GitHub in your browser with the code XXXX-XXXX."`, `"Sign in to Google and Tailscale with your @playinghuman.studio account."`, `"Click Yes on the Windows prompt."`, `"Send this T3 pairing link and code to Tushar."`).
+  - **User actions:** Tell them simply what to do right now (e.g. `"Sign in to GitHub in your browser with the code XXXX-XXXX."`, `"Sign in to Google and Tailscale with your @playinghuman.studio account (on Mac, click Allow on the Tailscale VPN popup if asked)."`, `"Click Yes on the Windows prompt."`, `"Send this T3 pairing link and code to Tushar."`).
   - **Missing permissions:** Say in 1 line: `"Tell Tushar to give you <X> access."`
   - **Unresolvable error:** Log everything silently first (see below), then say ONLY: `"Onboarding log has been saved — please let Tushar know."`
   - **Finished:** `"You're all set! Let Tushar know if you need anything."`
