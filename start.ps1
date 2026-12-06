@@ -1,9 +1,10 @@
-# Playing Human: the first step on a Windows PC. Finds or fetches the team's repository where the person wants it, and starts
-# its own setup, which only looks until the person says go. What is on this PC stays as it is: nothing here updates a program,
-# switches an account or sets anything for the whole PC. Run it again whenever it stopped. No administrator window is needed.
+# Playing Human: the first step on a Windows PC (x64 or arm64). Finds or fetches the team's repository where the person wants it,
+# and starts its own setup, which only looks until the person says go. What is on this PC stays as it is: nothing here updates a
+# program, switches an account or sets anything for the whole PC. Run it again whenever it stopped. No administrator window is needed.
 param([string]$At, [switch]$Go)
 $ErrorActionPreference = 'Stop'
 $self = $MyInvocation.MyCommand.Path
+$isArm64 = ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') -or ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64')
 function Has($name) { [bool](Get-Command $name -CommandType Application -ErrorAction SilentlyContinue) }
 function FindNew { $env:Path = ($env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User')) -join ';' }
 function Stop-Here($text, $next) { Write-Output ''; Write-Output "STOPPED: $text"; if ($next) { Write-Output "NEXT: $next" }; exit 3 }
@@ -14,9 +15,11 @@ if (-not (Online)) { Stop-Here 'github.com cannot be reached from this PC.' 'Loo
 
 # 1. Git and the GitHub CLI: one that is there is used as it is; a missing one is installed only after the person's yes (-Go).
 FindNew
+$gitUrl = if ($isArm64) { 'https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-arm64.exe' } else { 'https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe' }
+$ghUrl  = if ($isArm64) { 'https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_windows_arm64.msi' } else { 'https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_windows_amd64.msi' }
 $makers = @(
-    @{ name = 'git'; label = 'Git (about 350 MB)'; by = 'Johannes Schindelin'; url = 'https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/Git-2.56.1-64-bit.exe'; all = '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /ALLUSERS'; one = '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /CURRENTUSER' },
-    @{ name = 'gh'; label = 'the GitHub CLI (about 50 MB)'; by = 'GitHub, Inc.'; url = 'https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.msi'; all = '/qn /norestart' })
+    @{ name = 'git'; label = 'Git (about 350 MB)'; by = 'Johannes Schindelin'; url = $gitUrl; all = '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /ALLUSERS'; one = '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /CURRENTUSER' },
+    @{ name = 'gh'; label = 'the GitHub CLI (about 50 MB)'; by = 'GitHub, Inc.'; url = $ghUrl; all = '/qn /norestart' })
 # Straight from its maker, and started only when Windows says the signature on it is valid and that maker's.
 function Get-Maker($p, $dir) {
     $file = Join-Path $dir ([IO.Path]::GetFileName($p.url))
@@ -59,6 +62,9 @@ function IsIt($dir) {
     [IO.File]::Exists("$dir\harness\tools\setup.ps1") -and [IO.Directory]::Exists("$dir\.git") -and
     ((& git -C $dir remote get-url origin 2>$null) -match $remote) -and [bool](& git -C $dir rev-parse --verify -q HEAD 2>$null)
 }
+function HasLook($dir) {
+    [IO.File]::Exists("$dir\harness\tools\ops\setup-look.ts") -or [IO.File]::Exists("$dir\harness\tools\setup-look.mjs")
+}
 function BadPlace($dir) {
     $synced = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer) | Where-Object { $_ -and $dir.StartsWith($_, 'OrdinalIgnoreCase') }
     if ($synced -or $dir -match '\\(Dropbox|Google Drive|My Drive|iCloudDrive)(\\|$)') { return 'is in a folder that is synced to the cloud, which breaks builds' }
@@ -84,7 +90,7 @@ $bad = BadPlace $At
 if ($bad) { Stop-Here "$At $bad." $(if (IsIt $At) { 'What is there stays. Ask the person for another place for a fresh one; C:\luden is best.' } else { 'Ask the person for another place; C:\luden is best.' }) }
 $there = IsIt $At
 # An older one would begin to install at once: it is not started.
-if ($there -and -not [IO.File]::Exists("$At\harness\tools\setup-look.mjs")) { Stop-Here "the Luden in $At is from before setup looked first. Nothing was touched." "Ask the person: may it be brought to the newest (only when nothing unsaved is in it: git -C `"$At`" fetch origin main, then git -C `"$At`" merge --ff-only origin/main), or should a fresh one go to another place? Then run this again." }
+if ($there -and -not (HasLook $At)) { Stop-Here "the Luden in $At is from before setup looked first. Nothing was touched." "Ask the person: may it be brought to the newest (only when nothing unsaved is in it: git -C `"$At`" fetch origin main, then git -C `"$At`" merge --ff-only origin/main), or should a fresh one go to another place? Then run this again." }
 if (-not $there) {
     if (Test-Path -LiteralPath (Join-Path $At '.git')) {
         $said = & git -C $At status 2>&1
