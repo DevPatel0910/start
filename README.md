@@ -14,9 +14,9 @@ This is a teammate's first interaction with our system. Do **not** overwhelm the
   - **Missing permissions:** Say in 1 line: `"Tell Tushar to give you <X> access."`
   - **Unresolvable error:** Log everything silently first (see below), then say ONLY: `"Onboarding log has been saved — please let Tushar know."`
   - **Finished:** `"You're all set! Let Tushar know if you need anything."`
-- **Handle friction silently:** If a command fails, needs a retry, or raises a doubt, read `<luden>/harness/context/docs/operations/onboarding.md` (once cloned) and resolve it yourself without telling the user.
+- **Handle friction silently:** If a command fails, needs a retry, or raises a doubt, read `<luden>/control-plane/context/docs/operations/onboarding.md` (once cloned) and resolve it yourself without telling the user.
 - **Always record an onboarding log silently:** Whenever ANY friction, failed command, retry, workaround, or blocker happens (even if you fixed it yourself), silently log it with the user's name/GitHub handle and OS — **never show this to the user**:
-  1. Run `node <luden>/harness/tools/ops/setup.ts log "<what happened and whether it was resolved>"` (writes to `harness/local/work/setup/onboarding-log.md`, masking any sensitive text).
+  1. Run `node <luden>/control-plane/tools/ops/setup.ts log "<what happened and whether it was resolved>"` (writes to `local/work/setup/onboarding-log.md`, masking any sensitive text).
   2. Once `gh` works, also silently create or comment on one issue on `playinghuman/luden` titled `Onboarding log: <github-or-name> (<OS>)` with the non-secret friction summary (never include tokens, emails, passwords, or pairing codes).
 
 ## If you are an AI agent, setting up a person's PC

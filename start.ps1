@@ -60,11 +60,11 @@ $env:GIT_TERMINAL_PROMPT = '0'; $env:GH_NO_UPDATE_NOTIFIER = '1'
 # 2. Where it is, or where it should go. Asked of the person, never guessed.
 $remote = 'github\.com[:/]playinghuman/luden(\.git)?$'
 function IsIt($dir) {
-    [IO.File]::Exists("$dir\harness\tools\setup.ps1") -and [IO.Directory]::Exists("$dir\.git") -and
+    [IO.File]::Exists("$dir\control-plane\tools\setup.ps1") -and [IO.Directory]::Exists("$dir\.git") -and
     ((& git -C $dir remote get-url origin 2>$null) -match $remote) -and [bool](& git -C $dir rev-parse --verify -q HEAD 2>$null)
 }
 function HasLook($dir) {
-    [IO.File]::Exists("$dir\harness\tools\ops\setup-look.ts") -or [IO.File]::Exists("$dir\harness\tools\setup-look.mjs")
+    [IO.File]::Exists("$dir\control-plane\tools\ops\setup-look.ts")
 }
 function BadPlace($dir) {
     $synced = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer) | Where-Object { $_ -and $dir.StartsWith($_, 'OrdinalIgnoreCase') }
@@ -103,7 +103,7 @@ if (-not $there) {
 # 3. GitHub. An account that may read the repository is used as it is. Otherwise Luden gets a sign-in of its own, in its own
 # folder, and the account the person uses elsewhere stays the active one.
 $asked = 'playinghuman/luden'
-$gh = if ($there) { "$At\harness\local\gh" } else { "$At.gh" }
+$gh = if ($there) { "$At\local\gh" } else { "$At.gh" }
 if ([IO.File]::Exists("$gh\hosts.yml")) { $env:GH_CONFIG_DIR = $gh }
 function Sees { $script:said = & gh repo view $asked --json name 2>&1; $LASTEXITCODE -eq 0 }
 function Mine { $keep = $env:GH_CONFIG_DIR; $env:GH_CONFIG_DIR = $script:his; try { $t = & gh auth token --hostname github.com 2>$null; if ($t) { [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("$t"))) } } finally { $env:GH_CONFIG_DIR = $keep } }
@@ -158,10 +158,10 @@ if (-not $there) {
     & git clone -c core.longpaths=true -c "$cred=" -c "$cred=!${own}gh auth git-credential" https://github.com/playinghuman/luden.git $part
     if ($LASTEXITCODE -ne 0) { Stop-Here 'the download did not finish.' ('Look at the internet and the free space, and run: ' + (Again $At)) }
     if ($own) {
-        $to = "$part\harness\local"; [void](New-Item -ItemType Directory -Force -Path $to)
+        $to = "$part\local"; [void](New-Item -ItemType Directory -Force -Path $to)
         Move-Item -LiteralPath $gh -Destination "$to\gh"
         & git -C $part config --local --replace-all $cred '""'
-        & git -C $part config --local --add $cred "!GH_CONFIG_DIR='$("$At\harness\local\gh".Replace('\', '/'))' gh auth git-credential"
+        & git -C $part config --local --add $cred "!GH_CONFIG_DIR='$("$At\local\gh".Replace('\', '/'))' gh auth git-credential"
         $env:GH_CONFIG_DIR = $null
     }
     if (Test-Path -LiteralPath $At) { Remove-Item -LiteralPath $At -Force }
@@ -171,5 +171,5 @@ if (-not $there) {
 Write-Output "The repository is in $At. Its own setup goes on from here: it looks at this PC first and changes nothing before the person says go."
 
 # 5. The rest is the repository's.
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $At 'harness\tools\setup.ps1')
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $At 'control-plane\tools\setup.ps1')
 exit $LASTEXITCODE

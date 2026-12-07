@@ -177,13 +177,13 @@ export GH_NO_UPDATE_NOTIFIER=1
 # 2. Where Luden is, or where it should go. Asked of the person, never guessed.
 is_luden() {
   d="$1"
-  [ -f "$d/harness/tools/setup.sh" ] && [ -d "$d/.git" ] &&
+  [ -f "$d/control-plane/tools/setup.sh" ] && [ -d "$d/.git" ] &&
     git -C "$d" remote get-url origin 2>/dev/null | grep -Eqi 'github\.com[:/]playinghuman/luden(\.git)?$' &&
     git -C "$d" rev-parse --verify -q HEAD >/dev/null 2>&1
 }
 
 has_look() {
-  [ -f "$1/harness/tools/ops/setup-look.ts" ] || [ -f "$1/harness/tools/setup-look.mjs" ]
+  [ -f "$1/control-plane/tools/ops/setup-look.ts" ]
 }
 
 bad_place() {
@@ -248,7 +248,7 @@ fi
 # 3. GitHub: use the active account if it can read playinghuman/luden; otherwise sign in into Luden's isolated folder.
 ASKED="playinghuman/luden"
 if [ "$THERE" -eq 1 ]; then
-  GH_OWN="$AT/harness/local/gh"
+  GH_OWN="$AT/local/gh"
 else
   GH_OWN="${AT}.gh"
 fi
@@ -295,10 +295,10 @@ if [ "$THERE" -eq 0 ]; then
     stop_here "the clone did not finish." "Look at the internet and free disk space, then run: $(again "$AT")"
   fi
   if [ -n "$OWN_PREFIX" ]; then
-    mkdir -p "$PART/harness/local"
-    mv "$GH_OWN" "$PART/harness/local/gh"
+    mkdir -p "$PART/local"
+    mv "$GH_OWN" "$PART/local/gh"
     git -C "$PART" config --local --replace-all "$CRED" ""
-    git -C "$PART" config --local --add "$CRED" "!GH_CONFIG_DIR='$AT/harness/local/gh' gh auth git-credential"
+    git -C "$PART" config --local --add "$CRED" "!GH_CONFIG_DIR='$AT/local/gh' gh auth git-credential"
     unset GH_CONFIG_DIR
   fi
   [ -d "$AT" ] && rmdir "$AT" 2>/dev/null || true
@@ -311,4 +311,4 @@ fi
 echo "The repository is in $AT. Luden's setup goes on from here: it looks at this machine first and changes nothing before the person says go."
 
 # 5. Hand off to Luden's own cross-OS setup script.
-exec sh "$AT/harness/tools/setup.sh"
+exec sh "$AT/control-plane/tools/setup.sh"
